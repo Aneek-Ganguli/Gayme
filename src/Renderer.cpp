@@ -1,0 +1,130 @@
+//
+// Created by Reall on 26-Dec-26.
+//
+
+#include <fstream>
+#include <sstream>
+
+#include "Renderer.h"
+
+#include <BindlessTextures.hpp>
+#include <Entity.hpp>
+#include <iostream>
+
+using namespace Engine;
+
+std::vector<uint32_t> Engine::compileShader(const std::string& source_name,shaderc_shader_kind kind,const std::string& source, size_t& size,bool optimize){
+
+	std::ifstream file(source);
+	std::stringstream buffer;
+	buffer << file.rdbuf();
+
+	// std::cout << buffer.str() << std::endl;
+
+	shaderc::Compiler compiler;
+	shaderc::CompileOptions options;
+
+	if (optimize) {
+		options.SetOptimizationLevel(shaderc_optimization_level_performance);
+	}
+
+	shaderc::SpvCompilationResult module =
+			compiler.CompileGlslToSpv(buffer.str(), kind, source_name.c_str(), options);
+
+	std::cout << module.GetErrorMessage() << std::endl;
+	if (module.GetCompilationStatus() != shaderc_compilation_status_success) {
+		throw std::runtime_error(module.GetErrorMessage());
+	}
+
+
+
+	size = (module.cend() - module.cbegin()) * sizeof(uint32_t);
+	std::cout << size << std::endl;
+
+	return {module.cbegin(), module.cend()};
+}
+
+Renderer::Renderer(Window* window,const char*  vertexShaderSource, const char* fragmentShaderSource):
+_window(window),
+surface(window->getInstance(), window->getPhysicalDevice()->physicalDevice, window->getWindow()->window),
+swapchain(window->getDevice()->device, surface.surface, window->getPhysicalDevice()->physicalDevice, surface.surfaceCapabilities, MAX_FRAMES_IN_FLIGHT),
+bindlessTextures(window->getDevice()->device),
+descriptorSet1(window->getDevice()->device, vk::DescriptorType::eUniformBuffer,0),
+descriptorSet2(window->getDevice()->device, vk::DescriptorType::eUniformBuffer,1),
+descriptorSet3(window->getDevice()->device, vk::DescriptorType::eUniformBuffer,2),
+imageIndexDescriptorSet(window->getDevice()->device, vk::DescriptorType::eStorageBuffer,3),
+descriptorSetLayoutBinding({
+	descriptorSet1.layoutBinding,
+	descriptorSet2.layoutBinding,
+	descriptorSet3.layoutBinding,
+	imageIndexDescriptorSet.layoutBinding
+}),
+pushDescriptorSetLayout(window->getDevice()->device.createDescriptorSetLayout(vk::DescriptorSetLayoutCreateInfo(
+	vk::DescriptorSetLayoutCreateFlagBits::ePushDescriptorKHR,descriptorSetLayoutBinding.size(),descriptorSetLayoutBinding.data()))),
+descriptorSetLayoutFinal({pushDescriptorSetLayout,bindlessTextures.descriptorSetLayout}),
+shaderSourceVert(compileShader(vertexShaderSource,shaderc_shader_kind::shaderc_vertex_shader, vertexShaderSource, shaderSizeVert)),
+vertexShader(window->getDevice()->device, shaderSourceVert.data(), shaderSizeVert, descriptorSetLayoutFinal, vk::ShaderStageFlagBits::eVertex, vk::ShaderStageFlagBits::eFragment,window->getDLDI()),
+shaderSourceFrag(compileShader(fragmentShaderSource,shaderc_shader_kind::shaderc_fragment_shader, fragmentShaderSource, shaderSizeFrag)),
+fragmentShader(window->getDevice()->device, shaderSourceFrag.data(), shaderSizeFrag, descriptorSetLayoutFinal,vk::ShaderStageFlagBits::eFragment, {},window->getDLDI()),
+depthBuffer(window->getDevice()->device, window->getQueue(), window->getPhysicalDevice()->physicalDevice, window->getWindow()->width, window->getWindow()->height)
+{
+	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+		fence[i] = AG_EngineV2::Core::Fence(window->getDevice()->device);
+		commandPool[i] = AG_EngineV2::Core::CommandPool(window->getDevice()->device,window->getQueue()->graphicsQueueFamilyIndex);
+		commandBuffer[i] = AG_EngineV2::Core::CommandBuffer(window->getDevice()->device, commandPool[i].commandPool);
+	}
+}
+
+Renderer::~Renderer() {
+	_window->getDevice()->waitIdle();
+	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
+		fence[i].destroyFence(_window->getDevice()->device);
+		commandPool[i].destroy(_window->getDevice()->device);
+	}
+	depthBuffer.destroy(_window->getDevice()->device);
+	bindlessTextures.destroy(_window->getDevice()->device);
+	descriptorSet1.destroy(_window->getDevice()->device);
+	descriptorSet2.destroy(_window->getDevice()->device);
+	descriptorSet3.destroy(_window->getDevice()->device);
+	imageIndexDescriptorSet.destroy(_window->getDevice()->device);
+	_window->getDevice()->device.destroyDescriptorSetLayout(pushDescriptorSetLayout);
+	vertexShader.destroy(_window->getDevice()->device);
+	fragmentShader.destroy(_window->getDevice()->device);
+	swapchain.destroy(_window->getDevice()->device, MAX_FRAMES_IN_FLIGHT);
+	surface.destroySurface(_window->getInstance());
+}
+
+	void Renderer::startFrame() {
+		fence[currentFrame].waitAndResetFences(_window->getDevice()->device);
+
+		imageIndex = swapchain.acquireImages(_window->getDevice()->device,currentFrame);
+
+		commandPool[currentFrame].resetCommandPool(_window->getDevice()->device);
+
+		commandBuffer[currentFrame].begin();
+		swapchain.transitionImageLayoutToColour(commandBuffer[currentFrame].commandBuffer[0], imageIndex);
+		commandBuffer[currentFrame].pipelineBarrier(1, swapchain.transitionToColourImageBarrier);
+
+		commandBuffer[currentFrame].beginRendering(swapchain.imageViews[imageIndex], _window->getWindow()->width, _window->getWindow()->height,
+			clearValue, depthBuffer.depthAttachmentInfo);
+
+		graphicsPipeline.createDefaultPipeline(commandBuffer[currentFrame].commandBuffer[0], _window->getDLDI(), {vk::ShaderStageFlagBits::eVertex,vk::ShaderStageFlagBits::eFragment},
+			{vertexShader.shader, fragmentShader.shader},_window->getWindow()->width, _window->getWindow()->height);
+		commandBuffer[currentFrame].commandBuffer[0].setCullModeEXT(vk::CullModeFlagBits::eNone,_window->getDLDI());
+		commandBuffer[currentFrame].commandBuffer[0].setVertexInputEXT({}, {}, _window->getDLDI());
+
+		commandBuffer[currentFrame].commandBuffer[0].draw(3, 1, 0, 0);
+	}
+
+void Renderer::endFrame() {
+	commandBuffer[currentFrame].endRendering();
+
+	swapchain.transitionImageLayoutToPresent(commandBuffer[currentFrame].commandBuffer[0], imageIndex);
+	commandBuffer[currentFrame].pipelineBarrier(1, swapchain.transitionToPresentImageBarrier);
+
+	commandBuffer[currentFrame].end();
+
+	_window->getQueue()->submitQueue(&swapchain.acquireSemaphore[currentFrame], vk::PipelineStageFlagBits::eColorAttachmentOutput, &swapchain.releaseSemaphore[currentFrame],fence[currentFrame].fence,commandBuffer[currentFrame].commandBuffer[0]);
+	_window->getQueue()->presentQueue(&swapchain.releaseSemaphore[currentFrame], &swapchain.swapchain, &imageIndex);
+	currentFrame = (currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
+}
