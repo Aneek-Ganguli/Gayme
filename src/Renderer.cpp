@@ -66,7 +66,8 @@ shaderSourceVert(compileShader(vertexShaderSource,shaderc_shader_kind::shaderc_v
 vertexShader(window->getDevice()->device, shaderSourceVert.data(), shaderSizeVert, descriptorSetLayoutFinal, vk::ShaderStageFlagBits::eVertex, vk::ShaderStageFlagBits::eFragment,window->getDLDI()),
 shaderSourceFrag(compileShader(fragmentShaderSource,shaderc_shader_kind::shaderc_fragment_shader, fragmentShaderSource, shaderSizeFrag)),
 fragmentShader(window->getDevice()->device, shaderSourceFrag.data(), shaderSizeFrag, descriptorSetLayoutFinal,vk::ShaderStageFlagBits::eFragment, {},window->getDLDI()),
-depthBuffer(window->getDevice()->device, window->getQueue(), window->getPhysicalDevice()->physicalDevice, window->getWindow()->width, window->getWindow()->height)
+depthBuffer(window->getDevice()->device, window->getQueue(), window->getPhysicalDevice()->physicalDevice, window->getWindow()->width, window->getWindow()->height),
+pipelineLayout(window->getDevice()->device.createPipelineLayout(vk::PipelineLayoutCreateInfo({},descriptorSetLayoutFinal.size(),descriptorSetLayoutFinal.data())))
 {
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
 		fence[i] = AG_EngineV2::Core::Fence(window->getDevice()->device);
@@ -81,6 +82,7 @@ Renderer::~Renderer() {
 		fence[i].destroyFence(_window->getDevice()->device);
 		commandPool[i].destroy(_window->getDevice()->device);
 	}
+	_window->getDevice()->device.destroyPipelineLayout(pipelineLayout);
 	depthBuffer.destroy(_window->getDevice()->device);
 	bindlessTextures.destroy(_window->getDevice()->device);
 	descriptorSet1.destroy(_window->getDevice()->device);
@@ -94,27 +96,27 @@ Renderer::~Renderer() {
 	surface.destroySurface(_window->getInstance());
 }
 
-	void Renderer::startFrame() {
-		fence[currentFrame].waitAndResetFences(_window->getDevice()->device);
+void Renderer::startFrame() {
+	fence[currentFrame].waitAndResetFences(_window->getDevice()->device);
 
-		imageIndex = swapchain.acquireImages(_window->getDevice()->device,currentFrame);
+	imageIndex = swapchain.acquireImages(_window->getDevice()->device,currentFrame);
 
-		commandPool[currentFrame].resetCommandPool(_window->getDevice()->device);
+	commandPool[currentFrame].resetCommandPool(_window->getDevice()->device);
 
-		commandBuffer[currentFrame].begin();
-		swapchain.transitionImageLayoutToColour(commandBuffer[currentFrame].commandBuffer[0], imageIndex);
-		commandBuffer[currentFrame].pipelineBarrier(1, swapchain.transitionToColourImageBarrier);
+	commandBuffer[currentFrame].begin();
+	swapchain.transitionImageLayoutToColour(commandBuffer[currentFrame].commandBuffer[0], imageIndex);
+	commandBuffer[currentFrame].pipelineBarrier(1, swapchain.transitionToColourImageBarrier);
 
-		commandBuffer[currentFrame].beginRendering(swapchain.imageViews[imageIndex], _window->getWindow()->width, _window->getWindow()->height,
-			clearValue, depthBuffer.depthAttachmentInfo);
+	commandBuffer[currentFrame].beginRendering(swapchain.imageViews[imageIndex], _window->getWindow()->width, _window->getWindow()->height,
+		clearValue, depthBuffer.depthAttachmentInfo);
 
-		graphicsPipeline.createDefaultPipeline(commandBuffer[currentFrame].commandBuffer[0], _window->getDLDI(), {vk::ShaderStageFlagBits::eVertex,vk::ShaderStageFlagBits::eFragment},
+	graphicsPipeline.createDefaultPipeline(commandBuffer[currentFrame].commandBuffer[0], _window->getDLDI(), {vk::ShaderStageFlagBits::eVertex,vk::ShaderStageFlagBits::eFragment},
 			{vertexShader.shader, fragmentShader.shader},_window->getWindow()->width, _window->getWindow()->height);
-		commandBuffer[currentFrame].commandBuffer[0].setCullModeEXT(vk::CullModeFlagBits::eNone,_window->getDLDI());
-		commandBuffer[currentFrame].commandBuffer[0].setVertexInputEXT({}, {}, _window->getDLDI());
+	commandBuffer[currentFrame].commandBuffer[0].setCullModeEXT(vk::CullModeFlagBits::eNone,_window->getDLDI());
+	commandBuffer[currentFrame].commandBuffer[0].setVertexInputEXT({}, {}, _window->getDLDI());
 
-		commandBuffer[currentFrame].commandBuffer[0].draw(3, 1, 0, 0);
-	}
+	commandBuffer[currentFrame].commandBuffer[0].draw(3, 1, 0, 0);
+}
 
 void Renderer::endFrame() {
 	commandBuffer[currentFrame].endRendering();

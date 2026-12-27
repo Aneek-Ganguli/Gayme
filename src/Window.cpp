@@ -8,8 +8,8 @@
 
 using namespace Engine;
 
-Window::Window(std::string title, int width, int height, bool fullscreen)
-:window(width, height, title.c_str(), fullscreen),
+Window::Window(std::string title, int width, int height, int windowNum,bool fullscreen)
+:window(width, height, title.c_str(), windowNum, fullscreen),
  logger(window.getInstance()),
  physicalDevice(window.getInstance()),
  device(),

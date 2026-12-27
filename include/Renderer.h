@@ -69,6 +69,7 @@ namespace Engine{
         AG_EngineV2::Shader vertexShader;
         AG_EngineV2::Shader fragmentShader;
         AG_EngineV2::DepthBuffer depthBuffer;
+        vk::PipelineLayout pipelineLayout;
     };
 }
 

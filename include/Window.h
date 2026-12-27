@@ -13,7 +13,7 @@
 namespace Engine{
     class Window {
     public:
-        Window(std::string title, int width, int height, bool fullscreen);
+        Window(std::string title, int width, int height, int windowNum = 0, bool fullscreen = false);
         AG_EngineV2::Core::Window* getWindow(){return  &window;};
         ~Window();
         bool windowRunning(){return window.isWindowOpen();};
