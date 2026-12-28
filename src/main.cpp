@@ -1,9 +1,12 @@
+#include "Entity.h"
 bool debug = false;
 
 #include <iostream>
 
 #include "Renderer.h"
 #include "Window.h"
+
+int next_id = 0;
 
 int main(int argc, char* argv[]) {
     int width = 800,height = 600, monitor = 0;
@@ -24,13 +27,27 @@ int main(int argc, char* argv[]) {
             monitor = std::stoi(argv[i+1]);
         }
     }
+
     Engine::Window window("Gayme", width, height, monitor, fullscreen);
     Engine::Renderer renderer(&window, "shader.vert.glsl", "shader.frag.glsl");
+
+    Engine::Entity entity{next_id++};
+    Engine::Model model = Engine::loadModel("smooth_vase.obj");
+    auto render = std::make_unique<Engine::RenderComponent>(entity.id,model, &renderer, &window);
+
+
+    entity.add(std::move(render));
+    Engine::entityList.push_back(&entity);
+    // for (auto& e : Engine::entityList) {
+    //     std::cout << entity.id << std::endl;
+    // }
 
     while (window.windowRunning()) {
         window.pollEvents();
 
         renderer.startFrame();
+
+        renderer.render();
 
         renderer.endFrame();
     }

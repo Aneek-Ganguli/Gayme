@@ -19,15 +19,22 @@ add_executable(Gayme
         src/main.cpp
         src/Window.cpp
         src/Renderer.cpp
+        src/RenderComponent.cpp
+        src/Entity.cpp
+        src/Model.cpp
 
 
         #headers
         include/Window.h
         include/Renderer.h
+        include/Component.h
+        include/Entity.h
+        include/Model.h
+        include/RenderComponent.h
 )
 
 target_link_libraries(Gayme PRIVATE VulkanProjectV2 Vulkan::shaderc_combined)
-
+target_compile_definitions(Gayme PRIVATE VULKAN_HPP_NO_EXCEPTIONS)
 if(MSVC)
     target_link_options(${PROJECT_NAME} PRIVATE "/ignore:4099")
 endif()

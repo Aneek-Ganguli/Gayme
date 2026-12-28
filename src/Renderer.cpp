@@ -11,6 +11,8 @@
 #include <Entity.hpp>
 #include <iostream>
 
+#include "Entity.h"
+
 using namespace Engine;
 
 std::vector<uint32_t> Engine::compileShader(const std::string& source_name,shaderc_shader_kind kind,const std::string& source, size_t& size,bool optimize){
@@ -60,14 +62,14 @@ descriptorSetLayoutBinding({
 	imageIndexDescriptorSet.layoutBinding
 }),
 pushDescriptorSetLayout(window->getDevice()->device.createDescriptorSetLayout(vk::DescriptorSetLayoutCreateInfo(
-	vk::DescriptorSetLayoutCreateFlagBits::ePushDescriptorKHR,descriptorSetLayoutBinding.size(),descriptorSetLayoutBinding.data()))),
+	vk::DescriptorSetLayoutCreateFlagBits::ePushDescriptorKHR,descriptorSetLayoutBinding.size(),descriptorSetLayoutBinding.data())).value),
 descriptorSetLayoutFinal({pushDescriptorSetLayout,bindlessTextures.descriptorSetLayout}),
 shaderSourceVert(compileShader(vertexShaderSource,shaderc_shader_kind::shaderc_vertex_shader, vertexShaderSource, shaderSizeVert)),
 vertexShader(window->getDevice()->device, shaderSourceVert.data(), shaderSizeVert, descriptorSetLayoutFinal, vk::ShaderStageFlagBits::eVertex, vk::ShaderStageFlagBits::eFragment,window->getDLDI()),
 shaderSourceFrag(compileShader(fragmentShaderSource,shaderc_shader_kind::shaderc_fragment_shader, fragmentShaderSource, shaderSizeFrag)),
 fragmentShader(window->getDevice()->device, shaderSourceFrag.data(), shaderSizeFrag, descriptorSetLayoutFinal,vk::ShaderStageFlagBits::eFragment, {},window->getDLDI()),
 depthBuffer(window->getDevice()->device, window->getQueue(), window->getPhysicalDevice()->physicalDevice, window->getWindow()->width, window->getWindow()->height),
-pipelineLayout(window->getDevice()->device.createPipelineLayout(vk::PipelineLayoutCreateInfo({},descriptorSetLayoutFinal.size(),descriptorSetLayoutFinal.data())))
+pipelineLayout(window->getDevice()->device.createPipelineLayout(vk::PipelineLayoutCreateInfo({},descriptorSetLayoutFinal.size(),descriptorSetLayoutFinal.data())).value)
 {
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
 		fence[i] = AG_EngineV2::Core::Fence(window->getDevice()->device);
@@ -99,7 +101,7 @@ Renderer::~Renderer() {
 void Renderer::startFrame() {
 	fence[currentFrame].waitAndResetFences(_window->getDevice()->device);
 
-	imageIndex = swapchain.acquireImages(_window->getDevice()->device,currentFrame);
+	imageIndex = swapchain.acquireImages(_window->getDevice()->device, currentFrame);
 
 	commandPool[currentFrame].resetCommandPool(_window->getDevice()->device);
 
@@ -113,9 +115,9 @@ void Renderer::startFrame() {
 	graphicsPipeline.createDefaultPipeline(commandBuffer[currentFrame].commandBuffer[0], _window->getDLDI(), {vk::ShaderStageFlagBits::eVertex,vk::ShaderStageFlagBits::eFragment},
 			{vertexShader.shader, fragmentShader.shader},_window->getWindow()->width, _window->getWindow()->height);
 	commandBuffer[currentFrame].commandBuffer[0].setCullModeEXT(vk::CullModeFlagBits::eNone,_window->getDLDI());
-	commandBuffer[currentFrame].commandBuffer[0].setVertexInputEXT({}, {}, _window->getDLDI());
+	// commandBuffer[currentFrame].commandBuffer[0].setVertexInputEXT({}, {}, _window->getDLDI());
 
-	commandBuffer[currentFrame].commandBuffer[0].draw(3, 1, 0, 0);
+	// commandBuffer[currentFrame].commandBuffer[0].draw(3, 1, 0, 0);
 }
 
 void Renderer::endFrame() {
@@ -127,6 +129,25 @@ void Renderer::endFrame() {
 	commandBuffer[currentFrame].end();
 
 	_window->getQueue()->submitQueue(&swapchain.acquireSemaphore[currentFrame], vk::PipelineStageFlagBits::eColorAttachmentOutput, &swapchain.releaseSemaphore[currentFrame],fence[currentFrame].fence,commandBuffer[currentFrame].commandBuffer[0]);
+
 	_window->getQueue()->presentQueue(&swapchain.releaseSemaphore[currentFrame], &swapchain.swapchain, &imageIndex);
 	currentFrame = (currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
+}
+
+void Renderer::render() {
+	for (int i = 0; i < RenderComponent::parent_ids.size(); i++) {
+
+		if (entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->enable == true) {
+			commandBuffer[currentFrame].commandBuffer[0].setVertexInputEXT(
+				entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->vertexInputBindingDescription,
+				entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->vertexInputAttribute,
+				_window->getDLDI());
+
+			vk::DeviceSize offset[] = {0};
+			commandBuffer[currentFrame].commandBuffer[0].bindVertexBuffers(0, 1, &entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->vertexBuffer.buffer, offset);
+			// commandBuffer[currentFrame].commandBuffer[0].bindVertexBuffers(0, 1, &vertexBuffer.vertexBuffer.buffer, offsets);
+			commandBuffer[currentFrame].commandBuffer[0].bindIndexBuffer(entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->indexBuffer.buffer,0,vk::IndexType::eUint16);
+			commandBuffer[currentFrame].commandBuffer[0].drawIndexed(entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->indexCount, 1, 0, 0, 0);
+		}
+	}
 }

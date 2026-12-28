@@ -18,6 +18,7 @@
 
 #include <shaderc/shaderc.hpp>
 
+#include "RenderComponent.h"
 #include "Window.h"
 
 namespace Engine{
@@ -46,6 +47,7 @@ namespace Engine{
         uint8_t currentFrame = 0;
         uint32_t imageIndex = 0;
 
+        void render();
 
     private:
         AG_EngineV2::Core::Surface surface;
@@ -65,7 +67,7 @@ namespace Engine{
         AG_EngineV2::DescriptorSet imageIndexDescriptorSet; // 3
         std::array<vk::DescriptorSetLayoutBinding,4> descriptorSetLayoutBinding;
         vk::DescriptorSetLayout pushDescriptorSetLayout; //create with descriptorSetLayoutBinding
-        std::vector<vk::DescriptorSetLayout> descriptorSetLayoutFinal; // descriptor Indexing + pushDecriptor
+        std::vector<vk::DescriptorSetLayout> descriptorSetLayoutFinal; // descriptor Indexing + pushDescriptor
         AG_EngineV2::Shader vertexShader;
         AG_EngineV2::Shader fragmentShader;
         AG_EngineV2::DepthBuffer depthBuffer;
