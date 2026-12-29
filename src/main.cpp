@@ -1,4 +1,5 @@
 #include "Entity.h"
+#include "Texture.h"
 bool debug = false;
 
 #include <iostream>
@@ -32,11 +33,16 @@ int main(int argc, char* argv[]) {
     Engine::Renderer renderer(&window, "shader.vert.glsl", "shader.frag.glsl");
 
     Engine::Entity entity{next_id++};
-    Engine::Model model = Engine::loadModel("smooth_vase.obj");
+
+    Engine::Model model = Engine::loadModel("Untitled2.glb");
+
     auto render = std::make_unique<Engine::RenderComponent>(entity.id,model, &renderer, &window);
 
-
+    // entity.add(std::move(texture));
     entity.add(std::move(render));
+    auto texture = std::make_unique<Engine::Texture>(entity.get<Engine::RenderComponent>()->renderComponentId, Engine::imageIds++,  "img.png", false, &window);
+    entity.get<Engine::RenderComponent>()->add(std::move(texture));
+
     Engine::entityList.push_back(&entity);
     // for (auto& e : Engine::entityList) {
     //     std::cout << entity.id << std::endl;

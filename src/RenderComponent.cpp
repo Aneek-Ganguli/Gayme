@@ -4,6 +4,8 @@
 
 #include "RenderComponent.h"
 
+#include <iostream>
+
 using namespace Engine;
 
 RenderComponent::RenderComponent(uint32_t p_parent_id, Model& model,Renderer* renderer, Window* window):
@@ -13,23 +15,28 @@ _renderer(renderer), _window(window), indexCount(model.indices.size())
     parent_id = p_parent_id;
     enable = true;
     type = "RenderComponent";
+    renderComponentId = renderComponentCount++;
 
     vertexInputAttribute[0] .setBinding(0)
                             .setFormat(vk::Format::eR32G32B32Sfloat)
                             .setLocation(0)
-                            .setOffset(0);
+                            .setOffset(offsetof(Vertex, position));
 
     vertexInputAttribute[1] .setBinding(0)
-                            .setFormat(vk::Format::eR32G32Sfloat)
+                            .setFormat(vk::Format::eR32G32B32Sfloat)
                             .setLocation(1)
-                            .setOffset(sizeof(float) * 3);
+                            .setOffset(offsetof(Vertex, color));
+    vertexInputAttribute[2] .setBinding(0)
+                            .setFormat(vk::Format::eR32G32Sfloat)
+                            .setLocation(2)
+                            .setOffset(offsetof(Vertex, texCoord));
 
     vertexInputBindingDescription.setBinding(0)
                                  .setInputRate(vk::VertexInputRate::eVertex)
-                                 .setStride(sizeof(glm::vec3) * 2)
+                                 .setStride(sizeof(Vertex))
                                  .setDivisor(1);
 
-    vk::DeviceSize size = sizeof(model.vertices[0]) * model.vertices.size() + sizeof(model.colors[0]) * model.colors.size();
+    vk::DeviceSize size = sizeof(model.vertices[0]) * model.vertices.size();
     vk::DeviceSize indexSize = sizeof(model.indices[0]) * model.indices.size();
 
     AG_EngineV2::Buffer stagingBuffer(window->getDevice()->device, window->getPhysicalDevice()->physicalDevice, size,vk::BufferUsageFlagBits::eTransferSrc, vk::MemoryPropertyFlagBits::eHostVisible
@@ -40,12 +47,14 @@ _renderer(renderer), _window(window), indexCount(model.indices.size())
     if (window->getDevice()->device.mapMemory(stagingBuffer.memory, 0, size,{},&data) != vk::Result::eSuccess) {
         throw std::runtime_error("failed to map vertex buffer memory!") ;
     }
-    const size_t verticesBytes = model.vertices.size() * sizeof(glm::vec3);
-    const size_t colorsBytes   = model.colors.size() * sizeof(glm::vec3);
+    // const size_t verticesBytes = model.vertices.size() * sizeof(glm::vec3);
+    // const size_t colorsBytes   = model.colors.size() * sizeof(glm::vec3);
 
-    auto* dst = static_cast<std::byte*>(data);
-    std::memcpy(dst, model.vertices.data(), verticesBytes);
-    std::memcpy(dst + verticesBytes, model.colors.data(), colorsBytes);
+    // auto* dst = static_cast<std::byte*>(data);
+    // std::memcpy(dst, model.vertices.data(), verticesBytes);
+    // std::memcpy(dst + verticesBytes, model.colors.data(), colorsBytes);
+
+    memcpy(data, model.vertices.data(), static_cast<size_t>(size));
 
     window->getDevice()->device.unmapMemory(stagingBuffer.memory);
 
@@ -54,7 +63,7 @@ _renderer(renderer), _window(window), indexCount(model.indices.size())
     AG_EngineV2::copyBuffer(stagingBuffer.buffer, vertexBuffer.buffer, size, window->getDevice()->device, window->getQueue());
 
 
-    // stagingBuffer.destroy(window->getDevice()->device);
+    stagingBuffer.destroy(window->getDevice()->device);
 
     stagingBuffer = AG_EngineV2::Buffer(window->getDevice()->device, window->getPhysicalDevice()->physicalDevice, indexSize, vk::BufferUsageFlagBits::eTransferSrc, vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent);
 
@@ -70,6 +79,9 @@ _renderer(renderer), _window(window), indexCount(model.indices.size())
     AG_EngineV2::copyBuffer(stagingBuffer.buffer, indexBuffer.buffer, indexSize, window->getDevice()->device, window->getQueue());
 
     stagingBuffer.destroy(window->getDevice()->device);
+
+    // std::cout << model.colors[0].x << " " << model.colors[0].y << " " << model.colors[0].z << std::endl;
+    renderComponentList.push_back(this);
 }
 
 RenderComponent::~RenderComponent() {

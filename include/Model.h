@@ -7,12 +7,16 @@
 
 #include <vector>
 
-#include <glm/vec3.hpp>
+#include <glm/glm.hpp>
 
 namespace Engine{
+    struct Vertex {
+        glm::vec3 position;
+        glm::vec3 color{1.f};
+        glm::vec2 texCoord{0.f};
+    };
     struct Model {
-        std::vector<glm::vec3> vertices;
-        std::vector<glm::vec3> colors;
+        std::vector<Vertex> vertices;
         std::vector<uint32_t> indices;
     };
     Model loadModel(const char* path);

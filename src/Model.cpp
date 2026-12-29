@@ -27,16 +27,17 @@ Model Engine::loadModel(const char *path) {
 
         // Process vertices
         for (size_t j = 0; j < mesh->mNumVertices; ++j) {
-            // VertexData vertex;
-            glm::vec3 vertex;
-            glm::vec3 color;
-            vertex = { mesh->mVertices[j].x, mesh->mVertices[j].y, mesh->mVertices[j].z };
+            Vertex vertex;
+            // glm::vec3 vertex;
+            // glm::vec3 color;
+            vertex.position = { mesh->mVertices[j].x, mesh->mVertices[j].y, mesh->mVertices[j].z };
             // vertex.texCoord = mesh->mTextureCoords[0] ? glm::vec2{ mesh->mTextureCoords[0][j].x, mesh->mTextureCoords[0][j].y } : glm::vec2{ 0.0f, 0.0f };
-            color = { 1.0f, 1.0f, 1.0f}; // Default white color
+            vertex.color = { 1.0f, 1.0f, 1.0f}; // Default white color
             // vertex.normal = mesh->HasNormals() ? glm::vec3{ mesh->mNormals[j].x, mesh->mNormals[j].y, mesh->mNormals[j].z } : glm::vec3{ 0.0f, 0.0f, 1.0f }; // Default normal if not present
-            vertices.vertices.push_back(vertex);
-            vertices.colors.push_back(color);
+            // vertices.vertices.push_back(vertex);
+            // vertices.colors.push_back(color);
             // vertices.push_back(vertex);
+            vertices.vertices.push_back(vertex);
         }
 
         // Process indices

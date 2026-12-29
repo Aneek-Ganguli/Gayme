@@ -5,6 +5,8 @@
 #ifndef GAYME_COMPONENT_H
 #define GAYME_COMPONENT_H
 
+#
+#include <string>
 
 namespace Engine{
     struct Component {
