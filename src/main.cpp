@@ -1,3 +1,4 @@
+#include "Shading.h"
 #include "ext/matrix_clip_space.hpp"
 #include "ext/matrix_transform.hpp"
 bool debug = false;
@@ -51,6 +52,15 @@ int main(int argc, char* argv[]) {
     mvp.view = glm::lookAt(glm::vec3(0.0f, 0.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     mvp.projection = glm::perspective(glm::radians(45.0f), (float)width / (float)height, 0.1f, 100.0f);
     auto MVP = std::make_unique<Engine::MVP>(entity.id, mvp, &window);
+
+    Engine::ShadingData shadingData;
+    shadingData.enable = vk::True;
+    shadingData.ambientLightColor = glm::vec4(0.1f, 0.1f, 0.1f, 1.0f);
+    shadingData.lightPos = glm::vec3(1.0f, 1.0f, 1.0f);
+    shadingData.lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
+
+    auto shading = std::make_unique<Engine::Shading>(render->renderComponentId, shadingData, &renderer, &window);
+    render->add(std::move(shading));
 
     entity.add(std::move(render));
     entity.add(std::move(MVP));

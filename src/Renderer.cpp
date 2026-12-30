@@ -13,6 +13,7 @@
 
 #include "Entity.h"
 #include "MVP.h"
+#include "Shading.h"
 #include "Texture.h"
 
 using namespace Engine;
@@ -89,12 +90,17 @@ pipelineLayout(window->getDevice()->device.createPipelineLayout(vk::PipelineLayo
 	mvpData.projection = glm::mat4(1.0f);
 	mvpData.view = glm::mat4(1.0f);
 	mvp = std::make_unique<MVP>(0, mvpData, window);
+
+	ShadingData shadingData = {};
+	shadingData.enable = vk::False;
+	shading = std::make_unique<Shading>(0, shadingData, this, window);
 }
 
 Renderer::~Renderer() {
 	_window->getDevice()->waitIdle();
 	white.reset();
 	mvp.reset();
+	shading.reset();
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
 		fence[i].destroyFence(_window->getDevice()->device);
 		commandPool[i].destroy(_window->getDevice()->device);
@@ -175,6 +181,16 @@ void Renderer::render() {
 			}else {
 				commandBuffer[currentFrame].commandBuffer[0].pushDescriptorSetKHR(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0,
 				mvp->uniformBuffer.descriptorWrite, _window->getDLDI());
+			}
+
+			if (entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->get<Shading>() != nullptr) {
+				if (entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->get<Shading>()->enable) {
+					commandBuffer[currentFrame].commandBuffer[0].pushDescriptorSetKHR(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0,
+					entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->get<Shading>()->uniformBuffer.descriptorWrite, _window->getDLDI());
+				}
+			}else {
+				commandBuffer[currentFrame].commandBuffer[0].pushDescriptorSetKHR(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0,
+				shading->uniformBuffer.descriptorWrite, _window->getDLDI());
 			}
 
 

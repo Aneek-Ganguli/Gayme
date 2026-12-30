@@ -27,7 +27,7 @@ namespace Engine{
         uint32_t renderComponentId;
 
         //Render Stuff
-        vk::VertexInputAttributeDescription2EXT vertexInputAttribute[3];
+        vk::VertexInputAttributeDescription2EXT vertexInputAttribute[4];
         vk::VertexInputBindingDescription2EXT vertexInputBindingDescription;
         uint32_t indexCount;
 

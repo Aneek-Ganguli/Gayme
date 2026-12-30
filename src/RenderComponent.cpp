@@ -21,7 +21,6 @@ _renderer(renderer), _window(window), indexCount(model.indices.size())
                             .setFormat(vk::Format::eR32G32B32Sfloat)
                             .setLocation(0)
                             .setOffset(offsetof(Vertex, position));
-
     vertexInputAttribute[1] .setBinding(0)
                             .setFormat(vk::Format::eR32G32B32Sfloat)
                             .setLocation(1)
@@ -30,6 +29,10 @@ _renderer(renderer), _window(window), indexCount(model.indices.size())
                             .setFormat(vk::Format::eR32G32Sfloat)
                             .setLocation(2)
                             .setOffset(offsetof(Vertex, texCoord));
+    vertexInputAttribute[3] .setBinding(0)
+                            .setFormat(vk::Format::eR32G32B32Sfloat)
+                            .setLocation(3)
+                            .setOffset(offsetof(Vertex, normal));
 
     vertexInputBindingDescription.setBinding(0)
                                  .setInputRate(vk::VertexInputRate::eVertex)

@@ -13,5 +13,5 @@ layout(set = 0, binding = 3) uniform bindlessTexturesIndex{
 layout(set = 1, binding = 1) uniform sampler2D texSampler[];
 
 void main(){
-    outColor = texture(texSampler[i.index], fragTexCoord);
+    outColor = texture(texSampler[nonuniformEXT(i.index)], fragTexCoord ) * vec4(inColor,1.0f);
 }

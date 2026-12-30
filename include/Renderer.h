@@ -20,6 +20,7 @@
 
 #include "MVP.h"
 #include "RenderComponent.h"
+#include "Shading.h"
 #include "Texture.h"
 #include "Window.h"
 
@@ -28,10 +29,10 @@ namespace Engine{
     std::vector<uint32_t> compileShader(const std::string& source_name,shaderc_shader_kind kind,const std::string& source, size_t& size, bool optimize = false);
     /*
      * Max of 3 uniform buffer(3 descriptor Sets) + 1 texture buffer(descriptor Indexing, 0 - 1024) + 1 image index Buffer
-     * Descriptor Set 1 - Index 0
-     * Descriptor Set 2 - Index 1
-     * Descriptor Set 3 - Index 2
-     * Image Index Buffer - Index 3
+     * Descriptor Set 1 - Index 0 - Occupied
+     * Descriptor Set 2 - Index 1 - Occupied
+     * Descriptor Set 3 - Index 2 -
+     * Image Index Buffer - Index 3 - Occupied
     */
     class Renderer {
     Window* _window;
@@ -77,6 +78,7 @@ namespace Engine{
     };
     inline std::unique_ptr<Engine::Texture> white;
     inline std::unique_ptr<Engine::MVP> mvp;
+    inline std::unique_ptr<Engine::Shading> shading;
 }
 
 
