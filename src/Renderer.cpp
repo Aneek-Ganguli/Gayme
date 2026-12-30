@@ -12,6 +12,7 @@
 #include <iostream>
 
 #include "Entity.h"
+#include "MVP.h"
 #include "Texture.h"
 
 using namespace Engine;
@@ -22,7 +23,9 @@ std::vector<uint32_t> Engine::compileShader(const std::string& source_name,shade
 	std::stringstream buffer;
 	buffer << file.rdbuf();
 
-	std::cout << buffer.str() << std::endl;
+	if (debug) {
+		std::cout << buffer.str() << std::endl;
+	}
 
 	shaderc::Compiler compiler;
 	shaderc::CompileOptions options;
@@ -34,11 +37,13 @@ std::vector<uint32_t> Engine::compileShader(const std::string& source_name,shade
 	shaderc::SpvCompilationResult module =
 			compiler.CompileGlslToSpv(buffer.str(), kind, source_name.c_str(), options);
 
-	std::cout << module.GetErrorMessage() << std::endl;
-	if (module.GetCompilationStatus() != shaderc_compilation_status_success) {
-		throw std::runtime_error(module.GetErrorMessage());
-	}
+	if (debug) {
+		std::cout << module.GetErrorMessage() << std::endl;
 
+		if (module.GetCompilationStatus() != shaderc_compilation_status_success) {
+			throw std::runtime_error(module.GetErrorMessage());
+		}
+	}
 
 
 	size = (module.cend() - module.cbegin()) * sizeof(uint32_t);
@@ -77,11 +82,19 @@ pipelineLayout(window->getDevice()->device.createPipelineLayout(vk::PipelineLayo
 		commandPool[i] = AG_EngineV2::Core::CommandPool(window->getDevice()->device,window->getQueue()->graphicsQueueFamilyIndex);
 		commandBuffer[i] = AG_EngineV2::Core::CommandBuffer(window->getDevice()->device, commandPool[i].commandPool);
 	}
-	white = Texture(0, 0,"white.png",false,window);
+	// white = std::make_unique<Texture>(0, 0,"white.png",false,window);
+	white = std::make_unique<Texture>(0, 0,"white.png",false, _window);
+	MVPData mvpData = {};
+	mvpData.model = glm::mat4(1.0f);
+	mvpData.projection = glm::mat4(1.0f);
+	mvpData.view = glm::mat4(1.0f);
+	mvp = std::make_unique<MVP>(0, mvpData, window);
 }
 
 Renderer::~Renderer() {
 	_window->getDevice()->waitIdle();
+	white.reset();
+	mvp.reset();
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
 		fence[i].destroyFence(_window->getDevice()->device);
 		commandPool[i].destroy(_window->getDevice()->device);
@@ -116,7 +129,8 @@ void Renderer::startFrame() {
 
 	graphicsPipeline.createDefaultPipeline(commandBuffer[currentFrame].commandBuffer[0], _window->getDLDI(), {vk::ShaderStageFlagBits::eVertex,vk::ShaderStageFlagBits::eFragment},
 			{vertexShader.shader, fragmentShader.shader},_window->getWindow()->width, _window->getWindow()->height);
-	commandBuffer[currentFrame].commandBuffer[0].setCullModeEXT(vk::CullModeFlagBits::eFront,_window->getDLDI());
+	commandBuffer[currentFrame].commandBuffer[0].setCullModeEXT(vk::CullModeFlagBits::eBack,_window->getDLDI());
+	// commandBuffer[currentFrame].commandBuffer[0].setPolygonModeEXT(vk::PolygonMode::eLine,_window->getDLDI());
 
 	bindlessTextures.bind(commandBuffer[currentFrame].commandBuffer[0], pipelineLayout);
 }
@@ -136,9 +150,6 @@ void Renderer::endFrame() {
 }
 
 void Renderer::render() {
-
-
-
 	for (int i = 0; i < RenderComponent::parent_ids.size(); i++) {
 		if (entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->enable == true) {
 			//Rexrures
@@ -149,8 +160,21 @@ void Renderer::render() {
 					entityList[Texture::parent_ids[i]]->get<RenderComponent>()->get<Texture>()->bind(&bindlessTextures);
 				}
 			}else {
+
 				commandBuffer[currentFrame].commandBuffer[0].pushDescriptorSetKHR(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0,
-				white.uniformBuffer.descriptorWrite , _window->getDLDI());
+				white->uniformBuffer.descriptorWrite , _window->getDLDI());
+				white->bind(&bindlessTextures);
+			}
+
+			//MVP
+			if (entityList[RenderComponent::parent_ids[i]]->get<MVP>() != nullptr) {
+				if (entityList[RenderComponent::parent_ids[i]]->get<MVP>()->enable == true) {
+					commandBuffer[currentFrame].commandBuffer[0].pushDescriptorSetKHR(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0,
+				   entityList[RenderComponent::parent_ids[i]]->get<MVP>()->uniformBuffer.descriptorWrite, _window->getDLDI());
+				}
+			}else {
+				commandBuffer[currentFrame].commandBuffer[0].pushDescriptorSetKHR(vk::PipelineBindPoint::eGraphics, pipelineLayout, 0,
+				mvp->uniformBuffer.descriptorWrite, _window->getDLDI());
 			}
 
 
@@ -162,7 +186,7 @@ void Renderer::render() {
 			vk::DeviceSize offset[] = {0};
 			commandBuffer[currentFrame].commandBuffer[0].bindVertexBuffers(0, 1, &entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->vertexBuffer.buffer, offset);
 			// commandBuffer[currentFrame].commandBuffer[0].bindVertexBuffers(0, 1, &vertexBuffer.vertexBuffer.buffer, offsets);
-			commandBuffer[currentFrame].commandBuffer[0].bindIndexBuffer(entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->indexBuffer.buffer,0,vk::IndexType::eUint16);
+			commandBuffer[currentFrame].commandBuffer[0].bindIndexBuffer(entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->indexBuffer.buffer,0,vk::IndexType::eUint32);
 			commandBuffer[currentFrame].commandBuffer[0].drawIndexed(entityList[RenderComponent::parent_ids[i]]->get<RenderComponent>()->indexCount, 1, 0, 0, 0);
 		}
 

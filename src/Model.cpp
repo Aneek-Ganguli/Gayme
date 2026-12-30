@@ -31,7 +31,7 @@ Model Engine::loadModel(const char *path) {
             // glm::vec3 vertex;
             // glm::vec3 color;
             vertex.position = { mesh->mVertices[j].x, mesh->mVertices[j].y, mesh->mVertices[j].z };
-            // vertex.texCoord = mesh->mTextureCoords[0] ? glm::vec2{ mesh->mTextureCoords[0][j].x, mesh->mTextureCoords[0][j].y } : glm::vec2{ 0.0f, 0.0f };
+            vertex.texCoord = mesh->mTextureCoords[0] ? glm::vec2{ mesh->mTextureCoords[0][j].x, mesh->mTextureCoords[0][j].y } : glm::vec2{ 0.0f, 0.0f };
             vertex.color = { 1.0f, 1.0f, 1.0f}; // Default white color
             // vertex.normal = mesh->HasNormals() ? glm::vec3{ mesh->mNormals[j].x, mesh->mNormals[j].y, mesh->mNormals[j].z } : glm::vec3{ 0.0f, 0.0f, 1.0f }; // Default normal if not present
             // vertices.vertices.push_back(vertex);

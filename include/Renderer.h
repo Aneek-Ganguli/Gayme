@@ -18,7 +18,9 @@
 
 #include <shaderc/shaderc.hpp>
 
+#include "MVP.h"
 #include "RenderComponent.h"
+#include "Texture.h"
 #include "Window.h"
 
 namespace Engine{
@@ -73,6 +75,8 @@ namespace Engine{
         AG_EngineV2::DepthBuffer depthBuffer;
         vk::PipelineLayout pipelineLayout;
     };
+    inline std::unique_ptr<Engine::Texture> white;
+    inline std::unique_ptr<Engine::MVP> mvp;
 }
 
 

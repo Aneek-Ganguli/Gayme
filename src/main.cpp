@@ -1,9 +1,12 @@
-#include "Entity.h"
-#include "Texture.h"
+#include "ext/matrix_clip_space.hpp"
+#include "ext/matrix_transform.hpp"
 bool debug = false;
 
 #include <iostream>
 
+#include "Entity.h"
+#include "MVP.h"
+#include "Texture.h"
 #include "Renderer.h"
 #include "Window.h"
 
@@ -34,19 +37,25 @@ int main(int argc, char* argv[]) {
 
     Engine::Entity entity{next_id++};
 
-    Engine::Model model = Engine::loadModel("Untitled2.glb");
+    Engine::Model model = Engine::loadModel("Untitled3.glb");
+
 
     auto render = std::make_unique<Engine::RenderComponent>(entity.id,model, &renderer, &window);
 
-    // entity.add(std::move(texture));
+    auto texture = std::make_unique<Engine::Texture>(render->renderComponentId, Engine::imageIds++,"img.png", false,&window);
+
+    render->add(std::move(texture));
+
+    Engine::MVPData mvp;
+    mvp.model = glm::mat4(1.0f);
+    mvp.view = glm::lookAt(glm::vec3(0.0f, 0.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+    mvp.projection = glm::perspective(glm::radians(45.0f), (float)width / (float)height, 0.1f, 100.0f);
+    auto MVP = std::make_unique<Engine::MVP>(entity.id, mvp, &window);
+
     entity.add(std::move(render));
-    auto texture = std::make_unique<Engine::Texture>(entity.get<Engine::RenderComponent>()->renderComponentId, Engine::imageIds++,  "img.png", false, &window);
-    entity.get<Engine::RenderComponent>()->add(std::move(texture));
+    entity.add(std::move(MVP));
 
     Engine::entityList.push_back(&entity);
-    // for (auto& e : Engine::entityList) {
-    //     std::cout << entity.id << std::endl;
-    // }
 
     while (window.windowRunning()) {
         window.pollEvents();

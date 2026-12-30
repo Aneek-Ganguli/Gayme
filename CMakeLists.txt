@@ -22,8 +22,8 @@ add_executable(Gayme
         src/RenderComponent.cpp
         src/Entity.cpp
         src/Model.cpp
-
         src/Texture.cpp
+        src/MVP.cpp
 
         #headers
         include/Window.h
@@ -33,6 +33,7 @@ add_executable(Gayme
         include/Model.h
         include/RenderComponent.h
         include/Texture.h
+        include/MVP.h
 )
 
 target_link_libraries(Gayme PRIVATE VulkanProjectV2 Vulkan::shaderc_combined)

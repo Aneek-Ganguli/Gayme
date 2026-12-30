@@ -4,9 +4,11 @@
 
 #include "Texture.h"
 
+#include "Window.h"
+
 using namespace Engine;
 
-Texture::Texture(uint32_t p_parent_id, uint32_t p_image_id,const char* path, bool flipVertical, Window* window)
+Texture::Texture(uint32_t p_parent_id, uint32_t p_image_id,const char* path, bool flipVertical, Engine::Window* window)
     :texture(window->getDevice()->device, window->getQueue(), window->getPhysicalDevice()->physicalDevice,path, flipVertical),
     _window(window),
     uniformBuffer(window->getDevice()->device, window->getPhysicalDevice()->physicalDevice, sizeof(uint32_t), &p_image_id, 0,0,3,vk::DescriptorType::eUniformBuffer)
@@ -18,6 +20,7 @@ Texture::Texture(uint32_t p_parent_id, uint32_t p_image_id,const char* path, boo
 }
 
 Texture::~Texture() {
+    uniformBuffer.destroy(_window->getDevice()->device);
     texture.destroy(_window->getDevice()->device);
 }
 
