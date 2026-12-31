@@ -25,6 +25,8 @@ add_executable(Gayme
         src/Texture.cpp
         src/MVP.cpp
         src/Shading.cpp
+        src/Collision.cpp
+        src/AABB_2D.cpp
 
         #headers
         include/Window.h
@@ -36,6 +38,8 @@ add_executable(Gayme
         include/Texture.h
         include/MVP.h
         include/Shading.h
+        include/Collision.h
+        include/AABB_2D.h
 )
 
 target_link_libraries(Gayme PRIVATE VulkanProjectV2 Vulkan::shaderc_combined)

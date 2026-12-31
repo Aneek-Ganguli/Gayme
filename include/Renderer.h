@@ -42,8 +42,6 @@ namespace Engine{
         void startFrame();
         void endFrame();
 
-        // std::array<float, 4> clearValue = {0.0f, 0.0f, 0.0f, 1.0f};
-
         vk::ClearValue clearValue = vk::ClearValue(vk::ClearColorValue(std::array<float, 4>{0.0f, 0.0f, 0.0f, 1.0f}));
 
         ~Renderer();

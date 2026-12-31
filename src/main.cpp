@@ -1,3 +1,5 @@
+#include "AABB_2D.h"
+#include "Collision.h"
 #include "Shading.h"
 #include "ext/matrix_clip_space.hpp"
 #include "ext/matrix_transform.hpp"
@@ -61,6 +63,11 @@ int main(int argc, char* argv[]) {
 
     auto shading = std::make_unique<Engine::Shading>(render->renderComponentId, shadingData, &renderer, &window);
     render->add(std::move(shading));
+
+    auto collision = std::make_unique<Engine::Collision>();
+    collision->shape = std::make_unique<Engine::AABB_2D>(glm::vec2(0,0), glm::vec2(80,80));
+
+    std::cout << collision->checkCollision(std::make_unique<Engine::AABB_2D>(glm::vec2(0,0), glm::vec2(20,20))) << std::endl;
 
     entity.add(std::move(render));
     entity.add(std::move(MVP));
